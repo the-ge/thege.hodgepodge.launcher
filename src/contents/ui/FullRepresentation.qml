@@ -102,6 +102,8 @@ EmptyPage {
                 model: kickoff.runnerModel.count ? kickoff.runnerModel.modelForRow(0) : null
                 delegate: KickoffListDelegate {
                     width: view.availableWidth
+                    icon.width: view.iconSize
+                    icon.height: view.iconSize
                     isSearchResult: true
                 }
                 section.property: "group"
