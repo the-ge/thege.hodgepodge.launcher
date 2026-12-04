@@ -64,7 +64,6 @@ Item {
             }
         }
     }
-
     readonly property var iconSizes: [
         Kirigami.Units.iconSizes.small,
         Kirigami.Units.iconSizes.smallMedium,
@@ -73,7 +72,6 @@ Item {
         Kirigami.Units.iconSizes.huge,
         Kirigami.Units.iconSizes.enormous
     ]
-
     readonly property KSvg.Svg lineSvg: KSvg.Svg {
         id: singletonLine
         imagePath: "widgets/line"

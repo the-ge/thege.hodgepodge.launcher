@@ -203,28 +203,6 @@ KCM {
             }
         }
 
-        RowLayout { // gridIconSize
-            Kirigami.FormData.label: i18n("Grid icons size:") // qmllint disable unqualified
-            QQC.ComboBox {
-                id: gridIconSize
-                model: Global.iconSizes
-            }
-            QQC.Label {
-                text: i18n("px") // qmllint disable unqualified
-            }
-        }
-
-        RowLayout { // listIconSize
-            Kirigami.FormData.label: i18n("List icons size:") // qmllint disable unqualified
-            QQC.ComboBox {
-                id: listIconSize
-                model: Global.iconSizes
-            }
-            QQC.Label {
-                text: i18n("px") // qmllint disable unqualified
-            }
-        }
-
         KCMNote {
             text: i18nc("@info:userIconSize", "The size of the user avatar located in the launcher header.") // qmllint disable unqualified
         }
@@ -262,6 +240,28 @@ KCM {
                 text: i18n("List") // qmllint disable unqualified
                 checked: root.cfg_appsLayout === 1
                 onToggled: root.cfg_appsLayout = 1
+            }
+        }
+
+        RowLayout { // gridIconSize
+            Kirigami.FormData.label: i18n("Grid icons size:") // qmllint disable unqualified
+            QQC.ComboBox {
+                id: gridIconSize
+                model: Global.iconSizes
+            }
+            QQC.Label {
+                text: i18n("px") // qmllint disable unqualified
+            }
+        }
+
+        RowLayout { // listIconSize
+            Kirigami.FormData.label: i18n("List icons size:") // qmllint disable unqualified
+            QQC.ComboBox {
+                id: listIconSize
+                model: Global.iconSizes
+            }
+            QQC.Label {
+                text: i18n("px") // qmllint disable unqualified
             }
         }
 

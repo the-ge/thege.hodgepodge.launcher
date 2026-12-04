@@ -30,10 +30,10 @@ KCMU.SimpleKCM {
     property string       cfg_launcherIconDefault: Plasmoid.configuration.launcherIcon
     property string       cfg_launcherIconTextDefault: Plasmoid.configuration.launcherIconText
     property int          cfg_userIconSizeDefault: Plasmoid.configuration.userIconSize
-    property int          cfg_gridIconSizeDefault: Plasmoid.configuration.gridIconSize
-    property int          cfg_listIconSizeDefault: Plasmoid.configuration.listIconSize
     property int          cfg_favoritesLayoutDefault: Plasmoid.configuration.favoritesLayout
     property int          cfg_appsLayoutDefault: Plasmoid.configuration.appsLayout
+    property int          cfg_gridIconSizeDefault: Plasmoid.configuration.gridIconSize
+    property int          cfg_listIconSizeDefault: Plasmoid.configuration.listIconSize
     property int          cfg_separatorLineWidthDefault: Plasmoid.configuration.separatorLineWidth
     property string       cfg_separatorLineColorDefault: Plasmoid.configuration.separatorLineColor
 
@@ -58,10 +58,10 @@ KCMU.SimpleKCM {
     property string       cfg_launcherIcon: cfg_launcherIconDefault
     property string       cfg_launcherIconText: cfg_launcherIconTextDefault
     property int          cfg_userIconSize: cfg_userIconSizeDefault
-    property int          cfg_gridIconSize: cfg_gridIconSizeDefault
-    property int          cfg_listIconSize: cfg_listIconSizeDefault
     property int          cfg_favoritesLayout: cfg_favoritesLayoutDefault
     property int          cfg_appsLayout: cfg_appsLayoutDefault
+    property int          cfg_gridIconSize: cfg_gridIconSizeDefault
+    property int          cfg_listIconSize: cfg_listIconSizeDefault
     property int          cfg_separatorLineWidth: cfg_separatorLineWidthDefault
     property string       cfg_separatorLineColor: cfg_separatorLineColorDefault
 
@@ -90,14 +90,12 @@ KCMU.SimpleKCM {
         cfg_isListCompact = false
         cfg_launcherIcon = 'start-here-kde-symbolic'
         cfg_launcherIconText = ''
-        cfg_userIconSize = '3'
-        cfg_gridIconSize = '3'
-        cfg_listIconSize = '2'
+        cfg_userIconSize = 3
         cfg_favoritesLayout = 0
         cfg_appsLayout = 1
-        cfg_favoritesLayout = 0
-        cfg_appsLayout = 1
-        cfg_separatorLineWidth = '1'
+        cfg_gridIconSize = 3
+        cfg_listIconSize = 2
+        cfg_separatorLineWidth = 1
         cfg_separatorLineColor = '#15ffffff'
 
         cfg_isAppletPinned = false
