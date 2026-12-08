@@ -67,7 +67,7 @@ The following configuration options were added on top of Application Launcher (K
     - or clone the repository.
 2. Go to the extracted files root (where README.md is) and open a terminal, then run the plasmoid install utility:
     ```sh
-    ./bin/plasmoid-install
+    bin/plasmoid-install
     ```
 3. Right-click on the taskbar and choose `Add or Manage Widgets`.
 4. Click on the plasmoid in the widget list, then drag and drop this widget to the taskbar.
@@ -82,22 +82,22 @@ The following configuration options were added on top of Application Launcher (K
 ### 2. Extract translatable strings from the plasmoid code:
 
 ```sh
-./bin/i18n-extract
+bin/i18n-extract
 ```
 
 > [!NOTE]
-> `./bin/i18n-extract` will attempt to install gettext if not already installed.
+> `bin/i18n-extract` will attempt to install gettext if not already installed.
 
 ### 3. Create your language catalog file, if it does not already exist:
 ```sh
-./bin/i18n-new <LANGUAGE_CODE> # <LANGUAGE_CODE> i.e. de, en_UK
+bin/i18n-new <LANGUAGE_CODE> # <LANGUAGE_CODE> i.e. de, en_UK
 ```
 
 ### 4. Translate as many of the strings in the `/src/translate/<LANGUAGE_CODE>.po` file as you can. 
 
 ### 5. Compile the translations:
 ```sh
-./bin/i18n-compile
+bin/i18n-compile
 ```
 
 ### 6. Test your translation
@@ -113,16 +113,16 @@ locale --all
 ```sh
 
 # if this plasmoid is not already installed
-./bin/i18n-extract && ./bin/i18n-compile && ./bin/plasmoid-install
+bin/i18n-extract && bin/i18n-compile && bin/plasmoid-install
 
 # if this plasmoid is already installed
-# ./bin/plasmoid-upgrade will also restart plasmashell
-./bin/i18n-extract && ./bin/i18n-compile && ./bin/plasmoid-upgrade
+# bin/plasmoid-upgrade will also restart plasmashell
+bin/i18n-extract && bin/i18n-compile && bin/plasmoid-upgrade
  
 ```
 
 > [!NOTE]
-> `./bin/plasmoid-upgrade` will also restart plasmashell
+> `bin/plasmoid-upgrade` will also restart plasmashell
 
 ## TESTING
 
@@ -168,13 +168,13 @@ locale --all
 
 - `i18n-new`: generates a new i18n catalog (.po) file; takes a language code argument, i.e.
     ```sh
-    ./bin/i18n-new de
+    bin/i18n-new de
     ```
 
     or
 
     ```sh
-    ./bin/i18n-new en_UK
+    bin/i18n-new en_UK
     ```
 
 - `i18n-compile`: compiles existing i18n catalog (.po) files to machine object (.mo) files, i.e. `/src/translate/nl.po` to `/src/contents/locale/nl/LC_MESSAGES/plasma_applet_thege.hodgepodge.launcher.mo`.
