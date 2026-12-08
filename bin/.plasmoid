@@ -204,6 +204,10 @@ pot-test()
     tested_path="$( realpath "${test_files['potFile']}" )"
     reference_path="$( mktemp )"
 
+    extract-strings-into "$reference_path" 'test_files'
+    update-i18n-metadata "$reference_path" 'test_files'
+    echo "  -->  $LINENO"
+
     now="$( date +'%Y-%m-%d-%H%M%S' )"
     witness_path="$( realpath .github/tmp )"
     witness_slug="$( basename "$tested_path" )"
@@ -216,10 +220,6 @@ pot-test()
     rm "$witness_path"/* || true
     cp "$reference_path" "${witness_path}/${witness_slug}__ref.${file_ext}"
     cp "$tested_path" "${witness_path}/${witness_slug}__test.${file_ext}"
-    echo "  -->  $LINENO"
-
-    extract-strings-into "$reference_path" 'test_files'
-    update-i18n-metadata "$reference_path" 'test_files'
     echo "  -->  $LINENO"
 
     if result="$( diff <(grep -v '^"POT-Creation-Date' "$tested_path") <(grep -v '^"POT-Creation-Date' "$reference_path") )"; then
