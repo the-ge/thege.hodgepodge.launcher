@@ -43,7 +43,8 @@ show-as()
     text="$2"
     if [ -t 1 ]; then # check if output is not a TTY (https://unix.stackexchange.com/questions/401934/how-do-i-check-whether-my-shell-is-running-in-a-terminal#answer-401938)
         case "$type" in
-            'info')    modifier='\033[90m';; # light gray
+            'info')    modifier='\033[94m';; # cyan
+            'hint')    modifier='\033[90m';; # light gray
             'warning') modifier='\033[33m';; # orange
             'error')   modifier='\033[31m';; # red
             'success') modifier='\033[92m';; # light green
