@@ -3,5 +3,4 @@
 node_modules
 
 tmp/*
-.github/tmp/*
 src/contents/locale
