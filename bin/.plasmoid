@@ -199,19 +199,30 @@ extract-strings-into()
 
 pot-test()
 {
-    local tmpPot
-    tmpPot="$( mktemp )"
-    local -n data2="$1"
-    workPot="${data2['potFile']}"
+    local reference_path tested_path witness_path witness_slug file_ext now 
+    reference_path="$( mktemp )"
+    local -n test_files="$1"
+    tested_path="${test_files['potFile']}"
 
-    extract-strings-into "$tmpPot" 'data2'
-    update-i18n-metadata "$tmpPot" 'data2'
+    extract-strings-into "$reference_path" 'test_files'
+    update-i18n-metadata "$reference_path" 'test_files'
 
-    if result="$( diff <(grep -v '^"POT-Creation-Date' "$workPot") <(grep -v '^"POT-Creation-Date' "$tmpPot") )"; then
-        rm "$tmpPot"
+    now="$( date +'%Y-%m-%d-%H%M%S' )"
+    witness_path='../.github/tmp'
+    witness_slug="$( basename "$tested_path" )"
+    file_ext="${witness_slug##*.}"
+    witness_slug="${witness_slug%.*}__${now}"
+
+    [ -d "$witness_path" ] || mkdir "$witness_path"
+    rm "$witness_path"/* || true
+    cp "$reference_path" "${witness_path}/${witness_slug}__ref.${file_ext}"
+    cp "$tested_path" "${witness_path}/${witness_slug}__test.${file_ext}"
+
+    if result="$( diff <(grep -v '^"POT-Creation-Date' "$tested_path") <(grep -v '^"POT-Creation-Date' "$reference_path") )"; then
+        rm "$reference_path"
         confirm 0 "template.pot is up to date with the source files." $LINENO
     else
-        rm "$tmpPot"
+        rm "$reference_path"
         echo -e "\n$result\n"
         panic 0 "template.pot is not up to date with the source files. Run ./bin/i18n-extract" $LINENO
     fi
