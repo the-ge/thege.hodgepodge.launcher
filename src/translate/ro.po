@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: thege.hodgepodge.launcher\n"
 "Report-Msgid-Bugs-To: https://github.com/the-ge/thege.hodgepodge.launcher/issues\n"
-"POT-Creation-Date: 2025-12-11 00:55+0200\n"
+"POT-Creation-Date: 2026-12-08 10:59+0200\n"
 "PO-Revision-Date: 2025-11-28 16:39+0200\n"
 "Last-Translator: Automatically generated\n"
 "Language-Team: none\n"
@@ -151,8 +151,8 @@ msgid "User avatar size:"
 msgstr "Mărimea avatarului utilizatorului:"
 
 #: ../src/contents/ui/Config/KCMAppearance.qml:202
-#: ../src/contents/ui/Config/KCMAppearance.qml:213
-#: ../src/contents/ui/Config/KCMAppearance.qml:224
+#: ../src/contents/ui/Config/KCMAppearance.qml:253
+#: ../src/contents/ui/Config/KCMAppearance.qml:264
 #: ../src/contents/ui/Config/KCMAppearance.qml:287
 #, kde-format
 msgid "px"
@@ -160,41 +160,41 @@ msgstr "px"
 
 #: ../src/contents/ui/Config/KCMAppearance.qml:207
 #, kde-format
-msgid "Grid icons size:"
-msgstr "Mărimea pictogramei în grile:"
-
-#: ../src/contents/ui/Config/KCMAppearance.qml:218
-#, kde-format
-msgid "List icons size:"
-msgstr "Mărimea pictogramei în liste:"
-
-#: ../src/contents/ui/Config/KCMAppearance.qml:229
-#, kde-format
 msgctxt "@info:userIconSize"
 msgid "The size of the user avatar located in the launcher header."
 msgstr "Mărimea avatarului utilizatorului (în antetul lansatorului)."
 
-#: ../src/contents/ui/Config/KCMAppearance.qml:237
+#: ../src/contents/ui/Config/KCMAppearance.qml:215
 #, kde-format
 msgid "Favorites layout:"
 msgstr "Aspectul favoritelor:"
 
-#: ../src/contents/ui/Config/KCMAppearance.qml:240
-#: ../src/contents/ui/Config/KCMAppearance.qml:256
+#: ../src/contents/ui/Config/KCMAppearance.qml:218
+#: ../src/contents/ui/Config/KCMAppearance.qml:234
 #, kde-format
 msgid "Grid"
 msgstr "Grilă"
 
-#: ../src/contents/ui/Config/KCMAppearance.qml:246
-#: ../src/contents/ui/Config/KCMAppearance.qml:262
+#: ../src/contents/ui/Config/KCMAppearance.qml:224
+#: ../src/contents/ui/Config/KCMAppearance.qml:240
 #, kde-format
 msgid "List"
 msgstr "Listă"
 
-#: ../src/contents/ui/Config/KCMAppearance.qml:253
+#: ../src/contents/ui/Config/KCMAppearance.qml:231
 #, kde-format
 msgid "Applications layout:"
 msgstr "Aspectul aplicațiilor:"
+
+#: ../src/contents/ui/Config/KCMAppearance.qml:247
+#, kde-format
+msgid "Grid icons size:"
+msgstr "Mărimea pictogramei în grile:"
+
+#: ../src/contents/ui/Config/KCMAppearance.qml:258
+#, kde-format
+msgid "List icons size:"
+msgstr "Mărimea pictogramei în liste:"
 
 #: ../src/contents/ui/Config/KCMAppearance.qml:273
 #, kde-format
@@ -351,7 +351,7 @@ msgstr "Deschide configurarea"
 msgid "Keep Open"
 msgstr "Menține deschis"
 
-#: ../src/contents/ui/FullRepresentation.qml:158
+#: ../src/contents/ui/FullRepresentation.qml:160
 #, kde-format
 msgctxt "@info:status"
 msgid "No matches"

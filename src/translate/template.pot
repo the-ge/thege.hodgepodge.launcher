@@ -1,15 +1,15 @@
 # LANGUAGE_NAME translation of Hodgepodge Application Launcher (thege.hodgepodge.launcher)
-# Copyright (C) 2025 Gabriel Tenita <g1704578400@tenita.eu>
+# Copyright (C) 2026 Gabriel Tenita <g1704578400@tenita.eu>
 # This file is distributed under the same license as the thege.hodgepodge.launcher package.
-# Gabriel Tenita <g1704578400@tenita.eu>, 2025.
+# Gabriel Tenita <g1704578400@tenita.eu>, 2026.
 #
 #, fuzzy
 msgid ""
 msgstr ""
 "Project-Id-Version: thege.hodgepodge.launcher\n"
 "Report-Msgid-Bugs-To: https://github.com/the-ge/thege.hodgepodge.launcher/issues\n"
-"POT-Creation-Date: 2025-12-11 00:55+0200\n"
-"PO-Revision-Date: 2025-MO-DA HO:MI+ZONE\n"
+"POT-Creation-Date: 2026-12-08 10:59+0200\n"
+"PO-Revision-Date: 2026-MO-DA HO:MI+ZONE\n"
 "Last-Translator: Gabriel Tenita <g1704578400@tenita.eu>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "Language: \n"
@@ -151,8 +151,8 @@ msgid "User avatar size:"
 msgstr ""
 
 #: ../src/contents/ui/Config/KCMAppearance.qml:202
-#: ../src/contents/ui/Config/KCMAppearance.qml:213
-#: ../src/contents/ui/Config/KCMAppearance.qml:224
+#: ../src/contents/ui/Config/KCMAppearance.qml:253
+#: ../src/contents/ui/Config/KCMAppearance.qml:264
 #: ../src/contents/ui/Config/KCMAppearance.qml:287
 #, kde-format
 msgid "px"
@@ -160,40 +160,40 @@ msgstr ""
 
 #: ../src/contents/ui/Config/KCMAppearance.qml:207
 #, kde-format
-msgid "Grid icons size:"
-msgstr ""
-
-#: ../src/contents/ui/Config/KCMAppearance.qml:218
-#, kde-format
-msgid "List icons size:"
-msgstr ""
-
-#: ../src/contents/ui/Config/KCMAppearance.qml:229
-#, kde-format
 msgctxt "@info:userIconSize"
 msgid "The size of the user avatar located in the launcher header."
 msgstr ""
 
-#: ../src/contents/ui/Config/KCMAppearance.qml:237
+#: ../src/contents/ui/Config/KCMAppearance.qml:215
 #, kde-format
 msgid "Favorites layout:"
 msgstr ""
 
-#: ../src/contents/ui/Config/KCMAppearance.qml:240
-#: ../src/contents/ui/Config/KCMAppearance.qml:256
+#: ../src/contents/ui/Config/KCMAppearance.qml:218
+#: ../src/contents/ui/Config/KCMAppearance.qml:234
 #, kde-format
 msgid "Grid"
 msgstr ""
 
-#: ../src/contents/ui/Config/KCMAppearance.qml:246
-#: ../src/contents/ui/Config/KCMAppearance.qml:262
+#: ../src/contents/ui/Config/KCMAppearance.qml:224
+#: ../src/contents/ui/Config/KCMAppearance.qml:240
 #, kde-format
 msgid "List"
 msgstr ""
 
-#: ../src/contents/ui/Config/KCMAppearance.qml:253
+#: ../src/contents/ui/Config/KCMAppearance.qml:231
 #, kde-format
 msgid "Applications layout:"
+msgstr ""
+
+#: ../src/contents/ui/Config/KCMAppearance.qml:247
+#, kde-format
+msgid "Grid icons size:"
+msgstr ""
+
+#: ../src/contents/ui/Config/KCMAppearance.qml:258
+#, kde-format
+msgid "List icons size:"
 msgstr ""
 
 #: ../src/contents/ui/Config/KCMAppearance.qml:273
@@ -351,7 +351,7 @@ msgstr ""
 msgid "Keep Open"
 msgstr ""
 
-#: ../src/contents/ui/FullRepresentation.qml:158
+#: ../src/contents/ui/FullRepresentation.qml:160
 #, kde-format
 msgctxt "@info:status"
 msgid "No matches"
