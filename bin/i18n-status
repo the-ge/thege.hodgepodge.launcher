@@ -7,127 +7,142 @@ set -eEu
 
 main()
 {
-    local translatableCount potFile output="${1:-}"
-    local -A data=() totalMissing=()
-    store-metadata-in 'data'
+    [ -d "$ROOT_DIR" ] || panic 0 "Path not found: $ROOT_DIR"  $LINENO
 
-    translatableCount="$(grep -Pzo 'msgstr ""\n(\n|$)' "${data['potFile']}" | grep -c 'msgstr ""')"
-    potFile="$( basename "${data['potFile']}" )"
+    local output="${1:-}"
+    local applet_id applet_name translatable_count pot_filename
+    local -A status_metadata=() total_missing=()
+    metadata-from-applet-as 'status_metadata'
+    applet_id="${status_metadata['applet_id']}"
+    applet_name="${status_metadata['applet_name']}"
+
+    translatable_count="$(grep -Pzo 'msgstr ""\n(\n|$)' "$POT_FILE" | grep -c 'msgstr ""')"
+    pot_filename="$( basename "$POT_FILE" )"
 
     local -A th=(
-        ['locale']='Locale'         # locale
-        ['total']='¹Translatable'    # translatableCount
-        ['count']='Translated'      # translatedCount
-        ['ratio']='²Translated Ratio'    # translatedRatio
+        ['locale']='Locale'           # locale
+        ['total']='¹Translatable'     # translatable_count
+        ['count']='Translated'        # translated_count
+        ['ratio']='²Translated Ratio' # translated_ratio
     )
     local -a len=(
         ${#th['locale']} # locale
-        ${#th['total']}  # translatableCount
-        ${#th['count']}  # translatedCount
-        ${#th['ratio']}  # translatedRatio
+        ${#th['total']}  # translatable_count
+        ${#th['count']}  # translated_count
+        ${#th['ratio']}  # translated_ratio
     )
     local -a align=(
         ':---'  # locale
-        '---:'  # translatableCount
-        '---:'  # translatedCount
-        '---:'  # translatedRatio
+        '---:'  # translatable_count
+        '---:'  # translated_count
+        '---:'  # translated_ratio
     )
-    local -a locales=() totals=() counts=() ratios=() totalStates=() doneStates=()
-    local i=0 tips devRoot poPaths poPath
-    devRoot="$( realpath "$( dirname "$0" )/.." )" || panic 0 'Development root not found.' $LINENO
-    poPaths="$( find "${data['poPath']}" -name '*.po' | sort )"
-    for poPath in $poPaths; do
-        local poFile locale translatablePoCount missing missingCount row text
-        poFile="$( basename "$poPath" )"
-        locale="$( basename "$poPath" '.po' )"
-        translatablePoCount="$( grep -Ec '^msgid ".+"' "$poPath" )"
+    local -a locales=() totals=() counts=() ratios=() report_total=() report_done=() skippable_langs='ja zh' skipped_langs=''
+    local i=0 mismatches catalog_files catalog_file
+    catalog_files="$( find "$I18N_DIR" -name '*.po' | sort )"
+    for catalog_file in $catalog_files; do
+        local po_file locale translatable_count_per_catalog missing missing_count row text
+
+        po_file="$( basename "$catalog_file" )"
+        locale="$( basename "$catalog_file" '.po' )"
+
+        translatable_count_per_catalog="$( grep -Ec '^msgid ".+"' "$catalog_file" )"
 
         # HACK pcregrep returns exit code 1 if no match found. The ` || missing=''` part mitigates that.
-        missing="$( pcregrep -Mno1 '^msgid "(.+?)".*?\nmsgstr ""' "$poPath" )" || missing=''
+        missing="$( pcregrep -Mno1 '^msgid "(.+?)".*?\nmsgstr ""' "$catalog_file" )" || missing=''
         if [ -z "$missing" ]; then
-            missingCount=0
+            missing_count=0
         else
-            missingCount="${missing//[^$'\n']/}"
-            missingCount=$(( ${#missingCount} + 1 ))
-            totalMissing["$poFile:${missing%%:*}"]="${missing#*.}"
+            missing_count="${missing//[^$'\n']/}"
+            missing_count=$(( ${#missing_count} + 1 ))
+            total_missing["$po_file:${missing%%:*}"]="${missing#*.}"
         fi
-        translatedCount=$(( translatableCount - missingCount ))
-        translatedRatio="$( LC_NUMERIC='C' printf '%5.2f%%' "$( bc <<< "scale=4; 100 * $translatedCount / $translatableCount" )" )"
+        translated_count=$(( translatable_count - missing_count ))
+        translated_ratio="$( LC_NUMERIC='C' printf '%5.2f%%' "$( bc <<< "scale=4; 100 * $translated_count / $translatable_count" )" )"
 
         locales["$i"]="$locale"
-        totals["$i"]="$translatableCount"
-        counts["$i"]="$translatedCount"
-        ratios["$i"]="$translatedRatio"
-        (( translatableCount == translatablePoCount )) && totalStates["$i"]='✅' || totalStates["$i"]='⚠️'
-        (( missingCount > 0 )) && doneStates["$i"]='🚧' || doneStates["$i"]='✅'
+        totals["$i"]="$translatable_count"
+        counts["$i"]="$translated_count"
+        ratios["$i"]="$translated_ratio"
+        (( translatable_count == translatable_count_per_catalog )) && report_total["$i"]='✅' || report_total["$i"]='⚠️'
+        (( missing_count > 0 )) && report_done["$i"]='🚧' || report_done["$i"]='✅'
 
-        while IFS= read -r row; do
-            if [[ $row =~ ^([0-9]+):msgid(.+)$ ]]; then
-                tips+="$poPath:$(( BASH_REMATCH[1] + 1 ))\nmsgid ${BASH_REMATCH[2]}\n"
-            else
-                tips+="$row\n\n"
-            fi
-        done < <( pcregrep -Mno 'msgid "(.+?)([[:punct:]])"\s*\nmsgstr "(?!.*\2"$).*"' "$poPath" || true )
+        if [[ " $skippable_langs " == *" $locale "* ]]; then
+            skipped_langs+=" $locale"
+        else
+            while IFS= read -r row; do
+                if [[ $row =~ ^([0-9]+):msgid(.+)$ ]]; then
+                    mismatches+="$catalog_file:$(( BASH_REMATCH[1] + 1 ))\nmsgid ${BASH_REMATCH[2]}\n"
+                else
+                    mismatches+="$row\n"
+                fi
+            done < <( pcregrep -Mno 'msgid "(.+?)([[:punct:]])"\s*\nmsgstr "(?!.*\2"$).*"' "$catalog_file" || true )
+        fi
 
-        (( ${#locale}            > len[0] )) && len[0]=${#locale}
-        (( ${#translatableCount} > len[1] )) && len[1]=${#translatableCount}
-        (( ${#translatedCount}   > len[2] )) && len[2]=${#translatedCount}
-        (( ${#translatedRatio}   > len[3] )) && len[3]=${#translatedRatio}
+        (( ${#locale}             > len[0] )) && len[0]=${#locale}
+        (( ${#translatable_count} > len[1] )) && len[1]=${#translatable_count}
+        (( ${#translated_count}   > len[2] )) && len[2]=${#translated_count}
+        (( ${#translated_ratio}   > len[3] )) && len[3]=${#translated_ratio}
 
         (( ++i ))
     done
 
-    local headFormat dataFormat statusHeader statusBody
+    local head_format data_format status_header status_body
     
-    headFormat="| %-${len[0]}s | %${len[1]}s | %${len[2]}s | %${len[3]}s |"
-    dataFormat="| %-${len[0]}s | %2s %$(( len[1] - 3 ))s | %${len[2]}s | %2s %$(( len[3] - 3 ))s |"
+    head_format="| %-${len[0]}s | %${len[1]}s | %${len[2]}s | %${len[3]}s |"
+    data_format="| %-${len[0]}s | %2s %$(( len[1] - 3 ))s | %${len[2]}s | %2s %$(( len[3] - 3 ))s |"
 
     # shellcheck disable=2059
-    statusHeader="$( printf "$headFormat" "${th['locale']}" "${th['total']}" "${th['count']}" "${th['ratio']}" )"
+    status_header="$( printf "$head_format" "${th['locale']}" "${th['total']}" "${th['count']}" "${th['ratio']}" )"
     for i in "${!locales[@]}"; do
         # shellcheck disable=2059
-        statusBody+="$( printf "$dataFormat" "${locales["$i"]}" "${totalStates["$i"]}" "${totals["$i"]}" "${counts["$i"]}" "${doneStates["$i"]}" "${ratios["$i"]}" )\n"
+        status_body+="$( printf "$data_format" "${locales["$i"]}" "${report_total["$i"]}" "${totals["$i"]}" "${counts["$i"]}" "${report_done["$i"]}" "${ratios["$i"]}" )\n"
     done
 
-    local h1Status='TRANSLATION STATUS' h1Alerts='TRANSLATION MISMATCHES' h1Missing='NOT TRANSLATED YET'
+    local h1Status='TRANSLATION STATUS' alerts_title='TRANSLATION MISMATCHES' missing_title='NOT TRANSLATED YET'
     case "$output" in
         '--md') # GitHub Markdown
             local file report status
-            file="$devRoot/i18n-status.md"
+            file="$ROOT_DIR/i18n-status.md"
 
-            report+="# ${data['name']}\n"
+            report+="# $applet_name\n"
             report+="\n## PACKAGE\n"
-            report+="\n**ID**: ${data['id']}\n"
+            report+="\n**ID**: $applet_id\n"
             report+="\n**Date**: $( date +'%Y-%m-%d %H:%M:%S' )\n"
-            report+="\n**Internationalisation template file name**: $potFile\n"
-            report+="\n**Internationalisation template translatable string count**: $translatableCount\n"
+            report+="\n**Internationalisation template file name**: $pot_filename\n"
+            report+="\n**Internationalisation template translatable string count**: $translatable_count\n"
 
             report+="\n## $h1Status\n"
-            status+="\n$statusHeader\n"
+            status+="\n$status_header\n"
             # shellcheck disable=2059
-            status+="$( printf "$headFormat\n" "${align[0]}" "${align[1]}" "${align[2]}" "${align[3]}" )\n"
-            status+="$statusBody\n"
+            status+="$( printf "$head_format\n" "${align[0]}" "${align[1]}" "${align[2]}" "${align[3]}" )\n"
+            status+="$status_body\n"
             status+="*¹ The language file translatable string count is checked to be the same as in the template.*\n\n"
             status+="*² The language file translated string ratio is checked to be 100%.*\n"
             report+="$status"
 
-            if [ "${#totalMissing[@]}" -gt 0 ]; then
-                report+="## $h1Missing\n"
+            if [ "${#total_missing[@]}" -gt 0 ]; then
+                report+="## $missing_title\n"
                 report+='| File:Line                 | String |'
                 report+='| ------------------------- | ------ |'
                 local prefix
-                prefix="${poPath//$devRoot}"
-                for lang in "${!totalMissing[@]}"; do
+                prefix="${catalog_file//$ROOT_DIR}"
+                for lang in "${!total_missing[@]}"; do
                     # shellcheck disable=2001
-                    report+="$( echo "${totalMissing["$lang"]}" | sed "s|^\([0-9]*\):\(.*\)|\| \`$prefix:\1\` \| \"\2\"\||" )"
+                    report+="$( echo "${total_missing["$lang"]}" | sed "s|^\([0-9]*\):\(.*\)|\| \`$prefix:\1\` \| \"\2\"\||" )"
                 done
-                echo
+                 report+="\n"
             fi
 
-            tips="${tips//$devRoot/\`\`\`$'\n\n'\`\`\`$'\n'# }\`\`\`"
-            [ -n "$tips" ] && report+="\n## $h1Alerts\n\n*For now, only checks for the same punctuation character at the end.*\n${tips:4}\n"
+            mismatches="${mismatches//$ROOT_DIR/\`\`\`$'\n\n'\`\`\`$'\n'# }\`\`\`"
+            if [ -n "$mismatches" ]; then
+                report+="\n## $alerts_title\n\n"
+                report+="*For now, only checks for the same punctuation character at the end.*\n"
+                report+="${mismatches:4}\n\n"
+                [ -n "$skipped_langs" ] && report+="* Languages excepted from punctuation check:$skipped_langs\n"
+            fi
 
-            echo "${report//\\n/$'\n'}" > "$file"
+            printf '%s\n' "${report//\\n/$'\n'}" > "$file"
 
             status+="\nSee more details at [i18n-status.md](i18n-status.md).\n"
             status="${status//\\n/$'\n'}"
@@ -146,31 +161,36 @@ main()
             }' README.md
 
             ;;
-        *) # Bash shell
-            echo "PACKAGE NAME      ${data['name']}"
-            echo "PACKAGE ID        ${data['id']}"
+        *) # Anything else means Bash
+            echo "PACKAGE NAME      $applet_name"
+            echo "PACKAGE ID        $applet_id"
             echo "DATE              $( date +'%Y-%m-%d %H:%M:%S' )"
-            echo "I18N TEMPLATE     $potFile"
-            echo "I18N STRING COUNT $translatableCount"
+            echo "I18N TEMPLATE     $pot_filename"
+            echo "I18N STRING COUNT $translatable_count"
 
             echo -e "\n\n$h1Status\n"
-            echo -e "$statusHeader"
+            echo -e "$status_header"
             local separator
             # shellcheck disable=2059
-            separator="$( printf "$headFormat\n" ' ' ' ' ' ' ' ' )"
+            separator="$( printf "$head_format\n" ' ' ' ' ' ' ' ' )"
             echo -e "${separator// /-}"
-            echo -e "$statusBody"
+            echo -e "$status_body"
 
-            if [ "${#totalMissing[@]}" -gt 0 ]; then
-                echo -e "\n$h1Missing [file:line  string]\n"
-                for lang in "${!totalMissing[@]}"; do
+            if [ "${#total_missing[@]}" -gt 0 ]; then
+                echo -e "\n$missing_title [file:line  string]\n"
+                for lang in "${!total_missing[@]}"; do
                     # shellcheck disable=2001
-                    echo "${totalMissing["$lang"]}" | sed "s|^\([0-9]*\):\(.*\)|$poPath:\1  \"\2\"|"
+                    echo "${total_missing["$lang"]}" | sed "s|^\([0-9]*\):\(.*\)|$catalog_file:\1  \"\2\"|"
                 done
                 echo
             fi
 
-            [ -n "$tips" ] && echo -e "\n$h1Alerts:\n\n$tips"
+            if [ -n "$mismatches" ]; then
+                echo -e "\n$alerts_title:\n"
+                echo -e "* For now, only checks for the same punctuation character at the end and only if the language is using the same punctuation as English.\n"
+                echo -e "$mismatches"
+                [ -n "$skipped_langs" ] && echo -e "* Languages excepted from punctuation check:$skipped_langs\n"
+            fi
             ;;
     esac
 }

@@ -1,0 +1,27 @@
+#!/bin/bash
+# Version: 23
+# https://techbase.kde.org/Development/Tutorials/Localization/i18n_Build_Systems
+# https://techbase.kde.org/Development/Tutorials/Localization/i18n_Build_Systems/Outside_KDE_repositories
+# https://invent.kde.org/sysadmin/l10n-scripty/-/blob/master/extract-messages.sh
+#
+# `./bin/i18n-extract` to build the i18n template (template.pot)
+# `./bin/i18n-compile` to compile the i18n catalog (i.e. ro.po, de.po, etc.)
+
+
+set -eEu
+. "$( dirname "$0" )/.plasmoid"
+
+
+main()
+{
+    local lang="${1:-}"
+
+    info 0 "Preparing translation catalogs..." $LINENO
+    catalogs-update
+    [ -z "$lang" ] || [ -f "$I18N_DIR/$lang.po" ] || catalog-create "$lang"
+
+    confirm 0 "...done preparing translation catalogs." $LINENO
+}
+
+main "$@"
+

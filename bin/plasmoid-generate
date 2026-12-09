@@ -7,11 +7,10 @@ set -eEu
 
 main()
 {
-    local poPath potFile 
     local -A data=()
-    store-metadata-in 'data'
+    metadata-from-applet-as 'data'
 
-    cd "${data['plasmoidRoot']}" && zip -r "../${data['id']}-${data['version']}.plasmoid" .
+    cd "$SRC_DIR" && zip -r "../${data['applet_id']}-${data['version']}.plasmoid" .
 }
 
 main

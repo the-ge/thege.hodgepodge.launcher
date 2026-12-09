@@ -12,6 +12,14 @@
 # Step 5: `./bin/i18n compile` to compile the i18n catalogs (i.e. ro.po, de.po, etc.) into machine object files (ro.mo, de.mo, etc.)
 
 
+set -eEu
+ROOT_DIR="$( realpath "$( dirname "${BASH_SOURCE[0]}" )/.." )"
+SRC_DIR="$ROOT_DIR/src"
+I18N_DIR="$SRC_DIR/translate"
+POT_FILE="$I18N_DIR/template.pot"
+declare -r ROOT_DIR SRC_DIR I18N_DIR POT_FILE
+
+
 plasmoid()
 {
     cd "$( dirname "$0" )/../src" || { echo 'ERROR: /src/ directory not found!'; exit 1; } # go to the metadata.json location
@@ -56,13 +64,6 @@ show-as()
     printf "${modifier:-}%s${reset:-}" "${text}"
 }
 
-# args: 1 - text
-info()    { show-as 'info'    "$1"; }
-warning() { show-as 'warning' "$1"; }
-error()   { show-as 'error'   "$1"; }
-success() { show-as 'success' "$1"; }
-bold()    { show-as 'bold'    "$1"; }
-
 say()
 {
     local level="$1" text="$2" type="$3" prefix="${4:-}" indent=' '
@@ -73,18 +74,24 @@ say()
     prefix="$( printf '%-8s' "$prefix" )"
     text="${text//$'\n'/$'\n'$prefix$indent}"
 
-    info "$prefix"
+    show-as 'hint' "$prefix"
     printf '%s' "${indent}"
     show-as "$type" "$text"
     echo
 }
 
 # args: 1 - indent level, 2 - text, 3 - prefix
-hint()  { say "$1" "$2" 'info' "${3:-}"; } # light gray
+info()  { say "$1" "$2" 'info' "${3:-}"; } # light gray
+
+hint()  { say "$1" "$2" 'hint' "${3:-}"; } # light gray
 
 warn()  { say "$1" "⚠️ $2" 'warning' "${3:-}"; } # orange
 
-panic() { say "$1" "❌ $2. Aborting..." 'error' "${3:-}"; exit 1; } # red
+panic() {
+    say "$1" "❌ $2. Aborting..." 'error' "${3:-}"
+    cd "$ROOT_DIR" || warn 0 "Path not found: $ROOT_DIR" $LINENO
+    exit 1
+} # red
 
 confirm() { say "$1" "✅ $2" 'success' "${3:-}"; } # light green
 
@@ -114,59 +121,59 @@ check-gettext-command()
     local command="$1"
 
     if [ -z "$( which "$command" )" ]; then
-        warn 0 "$command command not found. Need to install gettext." $LINENO
-        hint 0 "Running $( bold 'sudo apt install gettext' )..." $LINENO
+        warn 1 "Command not found: $command. Installing 'gettext' needed." $LINENO
+        hint 1 "   + running $( bold 'sudo apt install gettext' )..." $LINENO
         sudo apt install gettext
-        confirm 0 "...done installing gettext." $LINENO
+        confirm 1 "...done installing 'gettext'." $LINENO
     else
-        hint 0 "gettext is installed." $LINENO
+        confirm 1 "...gettext command '$command' already installed." $LINENO
     fi
 }
 
-update-i18n-metadata()
+metadata-from-applet-as()
 {
-    local placeholder='LANGUAGE_NAME'
-    local file="$1" language="${3:-$placeholder}"
-    local -n actual="$2"
+    cd "$SRC_DIR" || panic 0 "Path not found: $SRC_DIR"  $LINENO
 
-    sed -i 's/# SOME DESCRIPTIVE TITLE./'"# ${language^^} translation of ${actual['name']} (${actual['id']})"'/' "$file"
-    [ "$language" == "$placeholder" ] || sed -i 's/'"$placeholder"'/'"$language"'/' "$file"
-    sed -i 's/YEAR/'"$( date +%Y )"'/' "$file"
-    sed -i 's/\(FIRST AUTHOR\|FULL NAME\)/'"${actual['author']}"'/' "$file"
-    sed -i 's/EMAIL@ADDRESS/'"${actual['email']}"'/' "$file"
-}
-
-store-metadata-in()
-{
-    local plasmoidPath metadata="$1"
-    plasmoidPath="$( cd "$( dirname "${BASH_SOURCE[0]}" )/../src" && pwd )"
-
-    local -n metadata
-    metadata['plasmoidRoot']="$plasmoidPath"
-    metadata['poPath']="$plasmoidPath/translate"
-    metadata['potFile']="${metadata['poPath']}/template.pot"
+    local -n metadata="$1"
     {
-        read -r metadata['id']
+        read -r metadata['applet_id']
         read -r metadata['version']
-        read -r metadata['name']
-        read -r metadata['url']
-        read -r metadata['issuesUrl']
+        read -r metadata['applet_name']
+        read -r metadata['applet_url']
+        read -r metadata['issues_url']
         read -r metadata['author']
         read -r metadata['email']
-    } < <( jq -r '.KPlugin.Id, .KPlugin.Version, .KPlugin.Name, .KPlugin.Website, .KPlugin.BugReportUrl, .KPlugin.Authors[0].Name, .KPlugin.Authors[0].Email' "$plasmoidPath/metadata.json" )
+    } < <( jq -r '.KPlugin.Id, .KPlugin.Version, .KPlugin.Name, .KPlugin.Website, .KPlugin.BugReportUrl, .KPlugin.Authors[0].Name, .KPlugin.Authors[0].Email' "$SRC_DIR/metadata.json" )
 
-    [ "${metadata['id']+1}" ] || panic 0 "Couldn't read plasmoid ID" $LINENO
-    [ "${metadata['issuesUrl']+1}" ] || metadata['issuesUrl']="${metadata['url']}"
+    [ "${metadata['applet_id']+1}" ] || panic 0 "Couldn't read plasmoid ID" $LINENO
+    [ "${metadata['issues_url']+1}" ] || metadata['issues_url']="${metadata['url']}"
+    metadata['year']="$(date +%Y)"
+
+    cd "$ROOT_DIR" || panic 0 "Path not found: $ROOT_DIR"  $LINENO
 }
 
-extract-strings-into()
+file-metadata-hydrate()
 {
-    local potFile="$1" listFile
-    local -n data3="$2"
-    listFile="$( mktemp )"
+    local placeholder='LANGUAGE_NAME'
+    local file="$1" applet_id="$2" applet_name="$3" author="$4" email="$5" language="${6:-$placeholder}"
 
-    cd "${data3['plasmoidRoot']}" || panic 0 "Failed to go into '${data3['plasmoidRoot']}' directory" $LINENO
-    find ../src -name '*.cpp' -o -name '*.h' -o -name '*.c' -o -name '*.qml' -o -name '*.js' | sort > "$listFile"
+    sed -i 's/# SOME DESCRIPTIVE TITLE./'"# ${language^^} translation of $applet_name ($applet_id)"'/' "$file"
+    [ "$language" == "$placeholder" ] || sed -i 's/'"$placeholder"'/'"$language"'/' "$file"
+    sed -i 's/YEAR/'"$( date +%Y )"'/' "$file"
+    sed -i 's/\(FIRST AUTHOR\|FULL NAME\)/'"$author"'/' "$file"
+    sed -i 's/EMAIL@ADDRESS/'"$email"'/' "$file"
+}
+
+template-build()
+{
+    local output_file="$1" list_file
+
+    list_file="$( mktemp )"
+    find "$SRC_DIR" \( -name '*.cpp' -o -name '*.h' -o -name '*.c' -o -name '*.qml' -o -name '*.js' \) -printf "$( basename "$SRC_DIR" )/%P\n" | sort > "$list_file"
+cp "$list_file" /mnt/do/tmp
+
+    local -A tb_metadata=()
+    metadata-from-applet-as 'tb_metadata'
 
     # @see https://invent.kde.org/frameworks/ki18n/-/blob/master/docs/programmers-guide.md#user-content-extracting-templates
     # -f     / --files-from=FILE        get list of input files from FILE
@@ -178,60 +185,243 @@ extract-strings-into()
     # -ci18n | --add-comments=i18n      place comment blocks starting with 'i18n' and preceding keyword lines in output file
     # -kWORD | --keyword=WORD           look for WORD as an additional keyword; informs xgettext of all possible translation call names and which of their arguments to extract
     result=$( xgettext \
-        --package-name="${data3['id']}" \
-        --msgid-bugs-address="${data3['issuesUrl']}" \
-        --copyright-holder="${data3['author']} <${data3['email']}>" \
-        --files-from="$listFile" \
-        --directory="${data3['plasmoidRoot']}" \
-        --directory="${data3['poPath']}" \
+        --debug \
+        --files-from="$list_file" \
+        --directory="$ROOT_DIR" \
+        --output="$output_file" \
         --no-wrap \
-        --add-location=full \
         --from-code=UTF-8 \
+        --add-comments='i18n' \
+        --add-location=full \
         --language=C++ \
         --kde \
-        --add-comments='i18n' \
-        -ki18n:1 -ki18nc:1c,2 -ki18np:1,2 -ki18ncp:1c,2,3 \
-        -kki18n:1 -kki18nc:1c,2 -kki18np:1,2 -kki18ncp:1c,2,3 \
-        -kkli18n:1 -kkli18nc:1c,2 -kkli18np:1,2 -kkli18ncp:1c,2,3 \
-        -kI18N_NOOP:1 -kI18N_NOOP2:1c,2 \
-        --output="$potFile" 2>&1 )\
+        --keyword=i18n:1 \
+        --keyword=i18nc:1c,2 \
+        --keyword=i18np:1,2 \
+        --keyword=i18ncp:1c,2,3 \
+        --keyword=ki18n:1 \
+        --keyword=ki18nc:1c,2 \
+        --keyword=ki18np:1,2 \
+        --keyword=ki18ncp:1c,2,3 \
+        --keyword=kli18n:1 \
+        --keyword=kli18nc:1c,2 \
+        --keyword=kli18np:1,2 \
+        --keyword=kli18ncp:1c,2,3 \
+        --keyword=I18N_NOOP:1 \
+        --keyword=I18N_NOOP2:1c,2 \
+        --package-name="${tb_metadata['applet_id']}" \
+        --copyright-holder="${tb_metadata['author']} <${tb_metadata['email']}>" \
+        --msgid-bugs-address="${tb_metadata['issues_url']}" 2>&1 )\
     || panic 0 "$result" $LINENO
+
+    file-metadata-hydrate "$tmp_potfile" "${tb_metadata['applet_id']}" "${tb_metadata['applet_name']}" "${tb_metadata['author']}" "${tb_metadata['email']}"
+cp "$tmp_potfile" /mnt/do/tmp
+    hint 1 "   ...metadata hydrated in $tmp_potfile." $LINENO
 }
 
-pot-test()
+template-update()
 {
-    local reference_path tested_path witness_path witness_slug file_ext now 
-    local -n test_files="$1"
-    tested_path="$( realpath "${test_files['potFile']}" )"
-    reference_path="$( mktemp )"
+    template-test --with-update
+}
 
-    extract-strings-into "$reference_path" 'test_files'
-    update-i18n-metadata "$reference_path" 'test_files'
-    echo "  -->  $LINENO"
+template-test()
+{
+    local with_update='no' witness_dir
 
-    now="$( date +'%Y-%m-%d-%H%M%S' )"
-    witness_path="$( realpath .github/tmp )"
-    witness_slug="$( basename "$tested_path" )"
-    file_ext="${witness_slug##*.}"
-    witness_slug="${witness_slug%.*}__${now}"
-    echo "  -->  $LINENO  $( realpath "$PWD" )"
-    echo "  -->  $LINENO  $( realpath "$tested_path" )"
-    echo "  -->  $LINENO  $( realpath "$witness_path" )"
-    [ -d "$witness_path" ] || mkdir "$witness_path"
-    rm "$witness_path"/* || true
-    cp "$reference_path" "${witness_path}/${witness_slug}__ref.${file_ext}"
-    cp "$tested_path" "${witness_path}/${witness_slug}__test.${file_ext}"
-    echo "  -->  $LINENO"
+    # NOTE: This requires GNU getopt.
+    opts=$( getopt --options ud --longoptions with-update,witness-in: --name "${0##*/}" -- "$@" )
+    eval set -- "$opts"
+    while true; do
+        case "$1" in
+            -u|--with-update) with_update='yes'; shift;;
+            -d|--witness-in ) witness_dir="$2"; shift 2;;
+                          --) shift; break;;
+                           *) panic 0 "Invalid template-test arguments: $*" $LINENO
+        esac
+    done
 
-    if result="$( diff <(grep -v '^"POT-Creation-Date' "$tested_path") <(grep -v '^"POT-Creation-Date' "$reference_path") )"; then
-        echo "  -->  $LINENO"
-        rm "$reference_path"
-        confirm 0 "template.pot is up to date with the source files." $LINENO
-    else
-        echo "  -->  $LINENO"
-        rm "$reference_path"
-        echo -e "\n$result\n"
-        panic 0 "template.pot is not up to date with the source files. Run ./bin/i18n-extract" $LINENO
+    tmp_potfile="$( mktemp )"
+    template-build "$tmp_potfile"
+    hint 1 "   ...template built as $tmp_potfile." $LINENO
+
+    if ! [ -f "$POT_FILE" ]; then
+        local report
+        report="   ...no template file"
+        # template file does not exist, so we use the newly created $tmp_potfile directly
+        if [ "$with_update" = 'yes' ]; then
+            mv "$tmp_potfile" "$POT_FILE"
+            report+=", created from '$tmp_potfile' temporary file"
+        fi
+        hint 1 "$report." $LINENO
+
+        return 0
     fi
-    echo "  -->  $LINENO"
+
+    if [ -n "${witness_dir:-}" ]; then
+        now="$( date +'%Y-%m-%d-%H%M%S' )"
+        file_ext="${POT_FILE##*.}"
+        witness_slug="$( basename "$POT_FILE" )"
+        witness_slug="$witness_dir/${witness_slug%.*}__${now}"
+        hint 1 "[debug] ref file : $( realpath "${witness_slug}__ref.${file_ext}" )" $LINENO
+        hint 1 "[debug] test file: $( realpath "${witness_slug}__test.${file_ext}" )" $LINENO
+        cp "$tmp_potfile" "${witness_slug}__ref.${file_ext}"
+        cp "$POT_FILE" "${witness_slug}__test.${file_ext}"
+        hint 1 "[debug]" $LINENO
+    fi
+
+    date_now="$( grep "POT-Creation-Date:" "$tmp_potfile" | sed 's/.\{3\}$//' )"
+    date_old="$( grep "POT-Creation-Date:" "$POT_FILE" | sed 's/.\{3\}$//' )"
+
+    sed -i 's/'"$date_now"'/'"$date_old"'/' "$tmp_potfile"
+
+    # HACK diff returns exit code 1 when finds any difference. The ` || true` part mitigates that.
+    changes="$( diff "$POT_FILE" "$tmp_potfile" )" || true
+
+    [ "$with_update" = 'yes' ] && [ -n "$changes" ] && mv "$tmp_potfile" "$POT_FILE" # update template
+
+    if [ -n "$changes" ]; then
+        keys_added="$( echo "$changes" | grep "> msgid" | cut -c 9- | sort )"
+        keys_removed="$( echo "$changes" | grep "< msgid" | cut -c 9- | sort )"
+        if [ -n "$keys_added" ]; then
+            hint 1 "   ...translation strings newly added to code:" $LINENO
+            hint 2 "$keys_added" $LINENO
+        fi
+        if [ -n "$keys_removed" ]; then
+            warn 1 "   ...translation strings removed from code:" $LINENO
+            hint 2 "$keys_removed" $LINENO
+            warn 1 "   Check at the .po files for obsolete strings." $LINENO
+        fi
+        return 1
+    else
+        hint 1 "   ...no changes in '$POT_FILE'." $LINENO
+    fi
+}
+
+catalog-create()
+{
+    local lang="${1:-}" po_file result
+
+    [ -n "$lang" ] || {
+        hint 0 'Usage:' $LINENO
+        warn 1 "$0 LANGUAGE"
+        hint 0 'where LANGUAGE is the language ISO code, i.e. en, en-UK, ca@valencia.' $LINENO
+        panic 0 'Missing language argument!'
+    }
+
+    hint 0 "Initializing new language '$lang'..." $LINENO
+
+    local -A cc_metadata=()
+    metadata-from-applet-as 'cc_metadata'
+    po_file="$I18N_DIR/$lang.po"
+
+    cd "$I18N_DIR"  || panic 0 "Path not found: '${cc_metadata['I18N_DIR']}'" $LINENO
+
+    [ -f "$POT_FILE" ] || panic 0 "Template file '$POT_FILE' not found. Run i18n-extract first" $LINENO
+
+    if [ -f "$po_file" ]; then
+        warn 0 "The '$po_file' file already exists"
+        return 1
+    fi
+
+    result=$( msginit --no-translator --no-wrap --input="$POT_FILE" --locale="$lang" --output-file="$po_file" 2>&1 ) || panic 0 "$result" $LINENO
+    file-metadata-hydrate "$po_file"  "${cc_metadata['applet_id']}" "${cc_metadata['applet_name']}" "${cc_metadata['author']}" "${cc_metadata['email']}" "$lang"
+
+    cd "$ROOT_DIR" || panic 0 "Path not found: $ROOT_DIR" $LINENO
+
+    confirm 0 "...done initializing new language '$lang' ($po_file)." $LINENO
+}
+
+catalogs-update()
+{
+    check-gettext-command 'xgettext'
+
+    local work_potfile tmp_potfile
+    local -A cu_metadata=()
+    metadata-from-applet-as 'cu_metadata'
+    work_potfile="$POT_FILE"
+
+    template-update "$work_potfile"
+    confirm 1 "...the template is up-to-date ($work_potfile)." $LINENO
+
+    cd "$I18N_DIR" || panic 0 "Path not found: '$I18N_DIR'" $LINENO
+
+    for po_file in $( find . -name '*.po' | sort ); do
+        local locale po_file_tmp="$po_file.tmp"
+        locale="$( basename "${po_file%.*}" )"
+
+        cp "$po_file" "$po_file_tmp"
+        msgmerge \
+           --add-location=full \
+           --no-fuzzy-matching \
+           --no-wrap \
+           --quiet \
+           --output-file="$po_file_tmp" \
+           "$po_file" "$work_potfile"
+
+        file-metadata-hydrate "$po_file_tmp"  "${cu_metadata['applet_id']}" "${cu_metadata['applet_name']}" "${cu_metadata['author']}" "${cu_metadata['email']}" "$locale"
+        hint 1 "   ...metadata hydrated in $po_file_tmp, for $po_file." $LINENO
+
+        mv "$po_file_tmp" "$po_file"
+        confirm 1 "...catalog updated: $( basename "$po_file" )." $LINENO
+    done
+}
+
+catalogs-compile()
+{
+    check-gettext-command 'msgfmt'
+
+    local applet_id compiled_path
+    local -A csc_metadata=()
+    metadata-from-applet-as 'csc_metadata'
+    applet_id="${csc_metadata['applet_id']}"
+
+    cd "$I18N_DIR" || panic 0 "Path not found: $I18N_DIR" $LINENO
+
+    compiled_path="$SRC_DIR/contents/locale"
+    for po_file in $( find . -name '*.po' | sort ); do
+        local locale
+        locale="$( basename "${po_file%.*}" )"
+
+        msgfmt --output-file="${locale}.mo" "$po_file"
+
+        # https://techbase.kde.org/Development/Tutorials/Localization/i18n_Build_Systems#Declarative_plasmoids
+        compiled_file="$compiled_path/$locale/LC_MESSAGES/plasma_applet_$applet_id.mo"
+        mkdir -p "$(dirname "$compiled_file")"
+        mv "$locale.mo" "${compiled_file}"
+        confirm 1 "...translation compiled: $locale." $LINENO
+    done
+
+    cd "$ROOT_DIR" || panic 0 "Path not found: $ROOT_DIR" $LINENO
+
+}
+
+files-test()
+{
+    local witness_dir="${1:-tmp}"
+
+    [ -f "$POT_FILE" ] || panic 0 "template.pot not found. Run ./bin/i18n-extract first." $LINENO
+
+    mkdir -p "$witness_dir"
+    template-test --witness-in="$witness_dir"
+
+    local result=0
+    for po in "$I18N_DIR"/*.po; do
+        [ -f "$po" ] || continue
+        
+        local lang stats missing fuzzy
+        lang="$( basename "$po" .po )"
+        stats="$( LC_ALL='C' msgfmt --statistics --verbose --output-file=/dev/null "$po" 2>&1 )"
+        done="$(echo "$stats" | grep --only-matching '[0-9]* translated' | cut -d' ' -f1)"
+        missing="$(echo "$stats" | grep --only-matching '[0-9]* missing' | cut -d' ' -f1)"
+        fuzzy="$(echo "$stats" | grep --only-matching '[0-9]* fuzzy' | cut -d' ' -f1)"
+
+        if [ "${missing:-0}" != '0' ] || [ "${fuzzy:-0}" != '0' ]; then
+            warn 0 "$lang translations: $done done, $missing missing, $fuzzy fuzzy" $LINENO
+            result=1
+        else
+            confirm 0 "Translations complete ($done/$done) for $lang." $LINENO
+        fi
+    done
+
+    exit "$result"
 }
