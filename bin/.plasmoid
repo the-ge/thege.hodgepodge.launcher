@@ -262,8 +262,8 @@ template-test()
         witness_slug="$witness_dir/${witness_slug%.*}__${now}"
         hint 1 "[debug] ref file : $( realpath "${witness_slug}__ref.${file_ext}" )" $LINENO
         hint 1 "[debug] test file: $( realpath "${witness_slug}__test.${file_ext}" )" $LINENO
-        cp "$tmp_potfile" "${witness_slug}__ref.${file_ext}"
-        cp "$POT_FILE" "${witness_slug}__test.${file_ext}"
+        cp --verbose "$tmp_potfile" "${witness_slug}__ref.${file_ext}"
+        cp --verbose "$POT_FILE" "${witness_slug}__test.${file_ext}"
         hint 1 "[debug]" $LINENO
     fi
 
@@ -287,7 +287,7 @@ template-test()
         if [ -n "$keys_removed" ]; then
             warn 1 "   ...translation strings removed from code:" $LINENO
             hint 2 "$keys_removed" $LINENO
-            warn 1 "   Check at the .po files for obsolete strings." $LINENO
+            warn 1 "   Check the .po files for obsolete strings." $LINENO
         fi
         return 1
     else
