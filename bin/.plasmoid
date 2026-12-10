@@ -224,15 +224,14 @@ template-update()
 
 template-test()
 {
-    local with_update='no' witness_dir
+    local with_update='no'
 
     # NOTE: This requires GNU getopt.
-    opts=$( getopt --options ud --longoptions with-update,witness-in: --name "${0##*/}" -- "$@" )
+    opts=$( getopt --options u: --longoptions with-update --name "${0##*/}" -- "$@" )
     eval set -- "$opts"
     while true; do
         case "$1" in
             -u|--with-update) with_update='yes'; shift;;
-            -d|--witness-in ) witness_dir="$2"; shift 2;;
                           --) shift; break;;
                            *) panic 0 "Invalid template-test arguments: $*" $LINENO
         esac
@@ -255,17 +254,16 @@ template-test()
         return 0
     fi
 
-    if [ -n "${witness_dir:-}" ]; then
-        now="$( date +'%Y-%m-%d-%H%M%S' )"
-        file_ext="${POT_FILE##*.}"
-        witness_slug="$( basename "$POT_FILE" )"
-        witness_slug="$witness_dir/${witness_slug%.*}__${now}"
-        hint 1 "[debug] ref file : $( realpath "${witness_slug}__ref.${file_ext}" )" $LINENO
-        hint 1 "[debug] test file: $( realpath "${witness_slug}__test.${file_ext}" )" $LINENO
-        cp --verbose "$tmp_potfile" "${witness_slug}__ref.${file_ext}"
-        cp --verbose "$POT_FILE" "${witness_slug}__test.${file_ext}"
-        hint 1 "[debug]" $LINENO
-    fi
+    # [DEBUG]
+    now="$( date +'%Y-%m-%d-%H%M%S' )"
+    file_ext="${POT_FILE##*.}"
+    witness_slug="$( basename "$POT_FILE" )"
+    witness_slug="/home/runner/work/_temp/i18n/${witness_slug%.*}__${now}"
+    hint 1 "[debug] ref file : $( realpath "${witness_slug}__ref.${file_ext}" )" $LINENO
+    hint 1 "[debug] test file: $( realpath "${witness_slug}__test.${file_ext}" )" $LINENO
+    cp --verbose "$tmp_potfile" "${witness_slug}__ref.${file_ext}"
+    cp --verbose "$POT_FILE" "${witness_slug}__test.${file_ext}"
+    hint 1 "[debug]" $LINENO
 
     date_now="$( grep "POT-Creation-Date:" "$tmp_potfile" | sed 's/.\{3\}$//' )"
     date_old="$( grep "POT-Creation-Date:" "$POT_FILE" | sed 's/.\{3\}$//' )"
@@ -395,12 +393,7 @@ catalogs-compile()
 
 files-test()
 {
-    local witness_dir="${1:-tmp}"
-
-    [ -f "$POT_FILE" ] || panic 0 "template.pot not found. Run ./bin/i18n-extract first." $LINENO
-
-    mkdir -p "$witness_dir"
-    template-test --witness-in="$witness_dir"
+    template-test
 
     local result=0
     for po in "$I18N_DIR"/*.po; do
