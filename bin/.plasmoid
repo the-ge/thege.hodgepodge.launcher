@@ -120,14 +120,9 @@ check-gettext-command()
 {
     local command="$1"
 
-    if [ -z "$( which "$command" )" ]; then
-        warn 1 "Command not found: $command. Installing 'gettext' needed." $LINENO
-        hint 1 "   + running $( bold 'sudo apt install gettext' )..." $LINENO
-        sudo apt install gettext
-        confirm 1 "...done installing 'gettext'." $LINENO
-    else
-        confirm 1 "...gettext command '$command' already installed." $LINENO
-    fi
+    [ -n "$( which "$command" )" ] || panic 0 "Command not found: $command. Installing 'gettext' needed." $LINENO
+
+    hint 1 "...gettext command '$command' is available." $LINENO
 }
 
 metadata-from-applet-as()
