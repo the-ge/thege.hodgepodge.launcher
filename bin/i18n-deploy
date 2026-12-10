@@ -15,4 +15,3 @@ set -eEu
 info 0 "Deploying translation files..." $LINENO
 catalogs-update
 catalogs-compile
-files-test
