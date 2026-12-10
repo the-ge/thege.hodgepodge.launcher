@@ -19,8 +19,6 @@ main()
     info 0 "Preparing translation catalogs..." $LINENO
     catalogs-update
     [ -z "$lang" ] || [ -f "$I18N_DIR/$lang.po" ] || catalog-create "$lang"
-
-    confirm 0 "...done preparing translation catalogs." $LINENO
 }
 
 main "$@"
