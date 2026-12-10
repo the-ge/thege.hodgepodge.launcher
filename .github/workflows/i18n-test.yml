@@ -24,11 +24,3 @@ jobs:
 
       - name: Check if translations are up-to-date
         run: ./bin/i18n-test
-
-      - name: Upload i18n debug files
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: i18n-debug-files
-          path: ${{ runner.temp }}/i18n/
-          if-no-files-found: warn
