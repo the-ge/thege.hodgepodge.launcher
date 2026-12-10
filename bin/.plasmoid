@@ -170,7 +170,6 @@ template-build()
 
     list_file="$( mktemp )"
     find "$SRC_DIR" \( -name '*.cpp' -o -name '*.h' -o -name '*.c' -o -name '*.qml' -o -name '*.js' \) -printf "$( basename "$SRC_DIR" )/%P\n" | sort > "$list_file"
-cp "$list_file" /mnt/do/tmp
 
     local -A tb_metadata=()
     metadata-from-applet-as 'tb_metadata'
@@ -215,7 +214,6 @@ cp "$list_file" /mnt/do/tmp
     || panic 0 "$result" $LINENO
 
     file-metadata-hydrate "$tmp_potfile" "${tb_metadata['applet_id']}" "${tb_metadata['applet_name']}" "${tb_metadata['author']}" "${tb_metadata['email']}"
-cp "$tmp_potfile" /mnt/do/tmp
     hint 1 "   ...metadata hydrated in $tmp_potfile." $LINENO
 }
 
