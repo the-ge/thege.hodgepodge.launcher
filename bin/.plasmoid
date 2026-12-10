@@ -209,7 +209,7 @@ template-build()
     || panic 0 "$result" $LINENO
 
     file-metadata-hydrate "$tmp_potfile" "${tb_metadata['applet_id']}" "${tb_metadata['applet_name']}" "${tb_metadata['author']}" "${tb_metadata['email']}"
-    hint 1 "   ...metadata hydrated in $tmp_potfile." $LINENO
+    hint 1 "...metadata hydrated in $tmp_potfile." $LINENO
 }
 
 template-update()
@@ -219,6 +219,8 @@ template-update()
 
 template-test()
 {
+    check-gettext-command 'msgcat'
+
     local with_update='no'
 
     # NOTE: This requires GNU getopt.
@@ -234,7 +236,7 @@ template-test()
 
     tmp_potfile="$( mktemp )"
     template-build "$tmp_potfile"
-    hint 1 "   ...template built as $tmp_potfile." $LINENO
+    hint 1 "...template built as $tmp_potfile." $LINENO
 
     if ! [ -f "$POT_FILE" ]; then
         local report
@@ -249,31 +251,15 @@ template-test()
         return 0
     fi
 
-    # [DEBUG]
-    now="$( date +'%Y-%m-%d-%H%M%S' )"
-    witness_path='/home/runner/work/_temp/i18n'
-    file_ext="${POT_FILE##*.}"
-    witness_slug="$( basename "$POT_FILE" )"
-    witness_slug="$witness_path/${witness_slug%.*}__${now}"
-    mkdir -p "$witness_path"
-    hint 1 "[debug] ref file : $( cp --verbose "$tmp_potfile" "${witness_slug}__ref.${file_ext}" )" $LINENO
-    hint 1 "[debug] test file: $( cp --verbose "$POT_FILE" "${witness_slug}__test.${file_ext}" )" $LINENO
-
-    date_now="$( grep "POT-Creation-Date:" "$tmp_potfile" | sed 's/.\{3\}$//' )"
-    date_old="$( grep "POT-Creation-Date:" "$POT_FILE" | sed 's/.\{3\}$//' )"
-
-    sed -i 's/'"$date_now"'/'"$date_old"'/' "$tmp_potfile"
-
-    # HACK diff returns exit code 1 when finds any difference. The ` || true` part mitigates that.
-    changes="$( diff "$POT_FILE" "$tmp_potfile" )" || true
-
-    [ "$with_update" = 'yes' ] && [ -n "$changes" ] && mv "$tmp_potfile" "$POT_FILE" # update template
+    changes="$( msgcat --unique --to-code=UTF-8 --sort-output --no-wrap )"
 
     if [ -n "$changes" ]; then
+        [ "$with_update" = 'yes' ] && mv "$tmp_potfile" "$POT_FILE" # update template
+        hint 1 "...template updated." $LINENO
         keys_added="$( echo "$changes" | grep "> msgid" | cut -c 9- | sort )"
         keys_removed="$( echo "$changes" | grep "< msgid" | cut -c 9- | sort )"
         if [ -n "$keys_added" ]; then
-            hint 1 "   ...translation strings newly added to code:" $LINENO
+            hint 1 "...translation strings newly added to code:" $LINENO
             hint 2 "$keys_added" $LINENO
         fi
         if [ -n "$keys_removed" ]; then
@@ -283,8 +269,9 @@ template-test()
         fi
         return 1
     else
-        hint 1 "   ...no changes in '$POT_FILE'." $LINENO
+        hint 1 "...no changes in the template file." $LINENO
     fi
+    confirm 0 "Template up-to-date: $( basename "$POT_FILE" )." $LINENO
 }
 
 catalog-create()
@@ -298,7 +285,7 @@ catalog-create()
         panic 0 'Missing language argument!'
     }
 
-    hint 0 "Initializing new language '$lang'..." $LINENO
+    hint 1 "...initializing new language '$lang'..." $LINENO
 
     local -A cc_metadata=()
     metadata-from-applet-as 'cc_metadata'
@@ -315,23 +302,20 @@ catalog-create()
 
     result=$( msginit --no-translator --no-wrap --input="$POT_FILE" --locale="$lang" --output-file="$po_file" 2>&1 ) || panic 0 "$result" $LINENO
     file-metadata-hydrate "$po_file"  "${cc_metadata['applet_id']}" "${cc_metadata['applet_name']}" "${cc_metadata['author']}" "${cc_metadata['email']}" "$lang"
+    confirm 0 "Catalog created for language: '$lang' ($po_file)." $LINENO
 
     cd "$ROOT_DIR" || panic 0 "Path not found: $ROOT_DIR" $LINENO
-
-    confirm 0 "...done initializing new language '$lang' ($po_file)." $LINENO
 }
 
 catalogs-update()
 {
     check-gettext-command 'xgettext'
 
-    local work_potfile tmp_potfile
+    local tmp_potfile
     local -A cu_metadata=()
     metadata-from-applet-as 'cu_metadata'
-    work_potfile="$POT_FILE"
 
-    template-update "$work_potfile"
-    confirm 1 "...the template is up-to-date ($work_potfile)." $LINENO
+    template-update
 
     cd "$I18N_DIR" || panic 0 "Path not found: '$I18N_DIR'" $LINENO
 
@@ -346,13 +330,13 @@ catalogs-update()
            --no-wrap \
            --quiet \
            --output-file="$po_file_tmp" \
-           "$po_file" "$work_potfile"
+           "$po_file" "$POT_FILE"
 
         file-metadata-hydrate "$po_file_tmp"  "${cu_metadata['applet_id']}" "${cu_metadata['applet_name']}" "${cu_metadata['author']}" "${cu_metadata['email']}" "$locale"
-        hint 1 "   ...metadata hydrated in $po_file_tmp, for $po_file." $LINENO
+        hint 1 "...catalog metadata hydrated: $po_file_tmp." $LINENO
 
         mv "$po_file_tmp" "$po_file"
-        confirm 1 "...catalog updated: $( basename "$po_file" )." $LINENO
+        confirm 0 "Catalog updated: $( basename "$po_file" )." $LINENO
     done
 }
 
@@ -378,7 +362,7 @@ catalogs-compile()
         compiled_file="$compiled_path/$locale/LC_MESSAGES/plasma_applet_$applet_id.mo"
         mkdir -p "$(dirname "$compiled_file")"
         mv "$locale.mo" "${compiled_file}"
-        confirm 1 "...translation compiled: $locale." $LINENO
+        confirm 0 "Translation compiled: $locale ($compiled_file)." $LINENO
     done
 
     cd "$ROOT_DIR" || panic 0 "Path not found: $ROOT_DIR" $LINENO
@@ -401,10 +385,10 @@ files-test()
         fuzzy="$(echo "$stats" | grep --only-matching '[0-9]* fuzzy' | cut -d' ' -f1)"
 
         if [ "${missing:-0}" != '0' ] || [ "${fuzzy:-0}" != '0' ]; then
-            warn 0 "$lang translations: $done done, $missing missing, $fuzzy fuzzy" $LINENO
+            warn 0 "Translations incomplete ($lang): $done done, $missing missing, $fuzzy fuzzy" $LINENO
             result=1
         else
-            confirm 0 "Translations complete ($done/$done) for $lang." $LINENO
+            confirm 0 "Translations complete ($lang): $done/$done." $LINENO
         fi
     done
 
