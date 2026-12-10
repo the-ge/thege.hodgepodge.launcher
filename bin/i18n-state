@@ -7,7 +7,7 @@ set -eEu
 
 main()
 {
-    [ -d "$ROOT_DIR" ] || panic 0 "Path not found: $ROOT_DIR"  $LINENO
+    cd "$I18N_DIR" || panic 0 "Path not found: $I18N_DIR"  $LINENO
 
     local output="${1:-}"
     local applet_id applet_name translatable_count pot_filename
@@ -39,7 +39,7 @@ main()
     )
     local -a locales=() totals=() counts=() ratios=() report_total=() report_done=() skippable_langs='ja zh' skipped_langs=''
     local i=0 mismatches catalog_files catalog_file
-    catalog_files="$( find "$I18N_DIR" -name '*.po' | sort )"
+    catalog_files="$( find . -name '*.po' -printf "%P\n"| sort )"
     for catalog_file in $catalog_files; do
         local po_file locale translatable_count_per_catalog missing missing_count row text
 
@@ -193,6 +193,8 @@ main()
             fi
             ;;
     esac
+
+    cd "$ROOT_DIR" || panic 0 "Path not found: $ROOT_DIR" $LINENO
 }
 
 main "$@"
