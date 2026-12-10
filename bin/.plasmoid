@@ -259,11 +259,8 @@ template-test()
     file_ext="${POT_FILE##*.}"
     witness_slug="$( basename "$POT_FILE" )"
     witness_slug="/home/runner/work/_temp/i18n/${witness_slug%.*}__${now}"
-    hint 1 "[debug] ref file : $( realpath "${witness_slug}__ref.${file_ext}" )" $LINENO
-    hint 1 "[debug] test file: $( realpath "${witness_slug}__test.${file_ext}" )" $LINENO
-    cp --verbose "$tmp_potfile" "${witness_slug}__ref.${file_ext}"
-    cp --verbose "$POT_FILE" "${witness_slug}__test.${file_ext}"
-    hint 1 "[debug]" $LINENO
+    hint 1 "[debug] ref file : $( cp --verbose "$tmp_potfile" "${witness_slug}__ref.${file_ext}" )" $LINENO
+    hint 1 "[debug] test file: $( cp --verbose "$POT_FILE" "${witness_slug}__test.${file_ext}" )" $LINENO
 
     date_now="$( grep "POT-Creation-Date:" "$tmp_potfile" | sed 's/.\{3\}$//' )"
     date_old="$( grep "POT-Creation-Date:" "$POT_FILE" | sed 's/.\{3\}$//' )"
