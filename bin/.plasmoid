@@ -256,9 +256,11 @@ template-test()
 
     # [DEBUG]
     now="$( date +'%Y-%m-%d-%H%M%S' )"
+    witness_path='/home/runner/work/_temp/i18n'
     file_ext="${POT_FILE##*.}"
     witness_slug="$( basename "$POT_FILE" )"
-    witness_slug="/home/runner/work/_temp/i18n/${witness_slug%.*}__${now}"
+    witness_slug="$witness_path/${witness_slug%.*}__${now}"
+    mkdir -p "$witness_path"
     hint 1 "[debug] ref file : $( cp --verbose "$tmp_potfile" "${witness_slug}__ref.${file_ext}" )" $LINENO
     hint 1 "[debug] test file: $( cp --verbose "$POT_FILE" "${witness_slug}__test.${file_ext}" )" $LINENO
 
